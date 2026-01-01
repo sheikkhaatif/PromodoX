@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><link rel="manifest" href="manifest.json">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Tracker</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header { text-align: center; color: white; margin-bottom: 30px; }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: white; border-radius: 10px; padding: 20px; text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.2); cursor: pointer; transition: transform 0.3s; }
+        .stat-card:hover { transform: translateY(-3px); }
+        .stat-card h3 { color: #667eea; font-size: 0.9em; margin-bottom: 10px; text-transform: uppercase; }
+        .stat-value { font-size: 2em; font-weight: bold; color: #764ba2; }
+        .main-content { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+        .timer-section, .tabs-container { background: white; border-radius: 15px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        .timer-display { font-size: 4em; font-weight: bold; text-align: center; color: #667eea; margin: 20px 0; }
+        .timer-mode { text-align: center; font-size: 1.2em; color: #667eea; font-weight: 600; margin-bottom: 10px; }
+        .timer-controls { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
+        button { padding: 12px 24px; border: none; border-radius: 8px; font-size: 1em; cursor: pointer; transition: all 0.3s; font-weight: 600; }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-primary:hover { background: #5568d3; transform: translateY(-2px); }
+        .btn-secondary { background: #f093fb; color: white; }
+        .btn-secondary:hover { background: #e082ea; }
+        .btn-success { background: #4ade80; color: white; }
+        .btn-success:hover { background: #22c55e; }
+        .btn-danger { background: #ef4444; color: white; padding: 5px 10px; font-size: 0.9em; }
+        .btn-danger:hover { background: #dc2626; }
+        .timer-presets { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
+        .preset-btn { padding: 8px 16px; background: #e0e7ff; color: #667eea; border: 2px solid #667eea; }
+        .preset-btn:hover { background: #667eea; color: white; }
+        .custom-time-input { display: flex; gap: 10px; margin-bottom: 15px; }
+        .custom-time-input input { flex: 1; padding: 10px; border: 2px solid #e0e7ff; border-radius: 8px; }
+        .tabs { display: flex; gap: 10px; border-bottom: 2px solid #e0e7ff; margin-bottom: 20px; }
+        .tab { padding: 12px 24px; background: none; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-size: 1.1em; font-weight: 600; color: #9ca3af; transition: all 0.3s; }
+        .tab:hover { color: #667eea; }
+        .tab.active { color: #667eea; border-bottom-color: #667eea; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        .input-group input { flex: 1; padding: 12px; border: 2px solid #e0e7ff; border-radius: 8px; font-size: 1em; }
+        .subjects-list, .targets-list { max-height: 500px; overflow-y: auto; }
+        .subject-item { background: #f8fafc; border-radius: 10px; padding: 15px; margin-bottom: 15px; border: 2px solid #e0e7ff; }
+        .subject-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; cursor: pointer; user-select: none; }
+        .subject-title { font-size: 1.3em; font-weight: bold; color: #667eea; }
+        .toggle-icon { transition: transform 0.3s; display: inline-block; }
+        .collapsed .toggle-icon { transform: rotate(-90deg); }
+        .collapsed .chapters-container, .collapsed .chapter-input-container { display: none; }
+        .chapter-item { background: white; border-radius: 8px; padding: 12px; margin-bottom: 10px; border: 2px solid #e0e7ff; }
+        .chapter-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .chapter-title { font-size: 1.1em; font-weight: 600; color: #764ba2; }
+        .checkpoint { display: flex; align-items: center; padding: 8px; margin: 5px 0; background: #f8fafc; border-radius: 5px; }
+        .checkpoint input[type="checkbox"] { width: 20px; height: 20px; margin-right: 10px; cursor: pointer; }
+        .checkpoint label { flex: 1; cursor: pointer; user-select: none; }
+        .checkpoint.completed label { text-decoration: line-through; color: #9ca3af; }
+        .progress-bar { width: 100%; height: 8px; background: #e0e7ff; border-radius: 10px; overflow: hidden; margin-top: 10px; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); transition: width 0.3s; }
+        .progress-text { text-align: center; margin-top: 5px; color: #667eea; font-weight: 600; font-size: 0.9em; }
+        .target-item { display: flex; align-items: center; gap: 15px; background: #f8fafc; border-radius: 8px; padding: 15px; margin-bottom: 10px; border: 2px solid #e0e7ff; }
+        .target-item.completed { opacity: 0.6; border-color: #4ade80; background: #f0fdf4; }
+        .target-checkbox { width: 24px; height: 24px; cursor: pointer; }
+        .target-content { flex: 1; }
+        .target-title { font-size: 1.1em; font-weight: 600; color: #334155; margin-bottom: 5px; }
+        .target-item.completed .target-title { text-decoration: line-through; color: #9ca3af; }
+        .target-time { color: #667eea; font-weight: 600; font-size: 0.95em; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; border-radius: 15px; padding: 30px; max-width: 800px; width: 90%; max-height: 80vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-header h2 { color: #667eea; }
+        .close-modal { background: none; border: none; font-size: 1.5em; cursor: pointer; color: #9ca3af; padding: 0; }
+        .close-modal:hover { color: #667eea; }
+        .history-item { background: #f8fafc; border-radius: 8px; padding: 15px; margin-bottom: 10px; border: 2px solid #e0e7ff; }
+        .history-date { font-weight: bold; color: #667eea; margin-bottom: 10px; }
+        .history-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; font-size: 0.9em; }
+        .history-stat { background: white; padding: 8px; border-radius: 5px; }
+        @media (max-width: 1024px) { .main-content { grid-template-columns: 1fr; } }
+        @media (max-width: 768px) { .timer-display { font-size: 3em; } .header h1 { font-size: 1.8em; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Pomodoro Study Tracker</h1>
+            <p>Stay focused and track your study progress</p>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card" onclick="openHistoryModal()">
+                <h3>Today's Study Time</h3>
+                <div class="stat-value" id="dailyTime">0h 0m</div>
+            </div>
+            <div class="stat-card" onclick="openHistoryModal()">
+                <h3>This Week</h3>
+                <div class="stat-value" id="weeklyTime">0h 0m</div>
+            </div>
+            <div class="stat-card" onclick="openHistoryModal()">
+                <h3>This Month</h3>
+                <div class="stat-value" id="monthlyTime">0h 0m</div>
+            </div>
+            <div class="stat-card">
+                <h3>Target Progress</h3>
+                <div class="stat-value" id="targetProgress">0%</div>
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="timer-section">
+                <h2 style="text-align: center; margin-bottom: 20px;">Timer</h2>
+                <div class="timer-mode">Study Session</div>
+                <div class="timer-display" id="timerDisplay">25:00</div>
+                <div class="timer-presets">
+                    <button class="preset-btn" onclick="setTimer(25)">25 min</button>
+                    <button class="preset-btn" onclick="setTimer(5)">5 min</button>
+                    <button class="preset-btn" onclick="setTimer(15)">15 min</button>
+                    <button class="preset-btn" onclick="setTimer(50)">50 min</button>
+                </div>
+                <div class="custom-time-input">
+                    <input type="number" id="customMinutes" placeholder="Custom minutes" min="1">
+                    <button class="btn-primary" onclick="setCustomTimer()">Set</button>
+                </div>
+                <div class="timer-controls">
+                    <button class="btn-primary" onclick="startTimer()">Start</button>
+                    <button class="btn-secondary" onclick="pauseTimer()">Pause</button>
+                    <button class="btn-secondary" onclick="resetTimer()">Reset</button>
+                </div>
+            </div>
+            <div class="tabs-container">
+                <div class="tabs">
+                    <button class="tab active" onclick="switchTab('subjects')">📚 Subjects</button>
+                    <button class="tab" onclick="switchTab('targets')">🎯 Targets</button>
+                </div>
+                <div id="subjects-tab" class="tab-content active">
+                    <div class="input-group">
+                        <input type="text" id="subjectInput" placeholder="Enter subject name...">
+                        <button class="btn-success" onclick="addSubject()">Add Subject</button>
+                    </div>
+                    <div class="subjects-list" id="subjectsList"></div>
+                </div>
+                <div id="targets-tab" class="tab-content">
+                    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px; border-radius: 8px; text-align: center; margin-bottom: 15px;">
+                        <h3 style="font-size: 0.9em; margin-bottom: 5px;">TOTAL TIME NEEDED</h3>
+                        <div style="font-size: 1.8em; font-weight: bold;" id="totalTargetTime">0h 0m</div>
+                    </div>
+                    <div class="input-group">
+                        <input type="text" id="targetInput" placeholder="Enter target task...">
+                        <input type="number" id="targetTimeInput" placeholder="Minutes" min="1" style="max-width: 120px;">
+                        <button class="btn-success" onclick="addTarget()">Add</button>
+                    </div>
+                    <div class="targets-list" id="targetsList"></div>
+                </div>
+            </div>
+        </div>
+        <div class="modal" id="historyModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>📊 Study History</h2>
+                    <button class="close-modal" onclick="closeModal()">✕</button>
+                </div>
+                <div id="historyContent"></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        let timerInterval,timeLeft=1500,isRunning=false,subjects=[],dailyTargets=[],studyHistory=[],studyStats={daily:0,weekly:0,monthly:0,lastStudyDate:null,weekStart:null,monthStart:null},alarmSound=null;
+        const checkpointTypes=['Theory Completion','Class Questions','Revision','DPP','Cengage',"PYQ's"];
+        function initAlarm(){alarmSound=new(window.AudioContext||window.webkitAudioContext)()}
+        function playAlarm(){if(!alarmSound)initAlarm();let n=0;function e(){if(n>=5)return;const t=alarmSound.createOscillator(),o=alarmSound.createGain();t.connect(o),o.connect(alarmSound.destination),t.frequency.value=800,t.type="sine",o.gain.setValueAtTime(.3,alarmSound.currentTime),o.gain.exponentialRampToValueAtTime(.01,alarmSound.currentTime+.5),t.start(alarmSound.currentTime),t.stop(alarmSound.currentTime+.5),n++,n<5&&setTimeout(e,1e3)}e()}
+        function loadData(){const e=localStorage.getItem("studySubjects"),t=localStorage.getItem("studyStats"),a=localStorage.getItem("dailyTargets"),s=localStorage.getItem("studyHistory");e&&(subjects=JSON.parse(e)),t?(studyStats=JSON.parse(t),checkAndResetStats()):initializeStats(),a&&(dailyTargets=JSON.parse(a),checkAndResetTargets()),s&&(studyHistory=JSON.parse(s)),renderSubjects(),renderTargets(),updateStatsDisplay()}
+        function saveData(){localStorage.setItem("studySubjects",JSON.stringify(subjects)),localStorage.setItem("studyStats",JSON.stringify(studyStats)),localStorage.setItem("dailyTargets",JSON.stringify(dailyTargets)),localStorage.setItem("studyHistory",JSON.stringify(studyHistory))}
+        function initializeStats(){const e=new Date;studyStats.lastStudyDate=e.toDateString(),studyStats.weekStart=getWeekStart(e),studyStats.monthStart=getMonthStart(e)}
+        function getWeekStart(e){const t=new Date(e),a=t.getDate()-t.getDay();return new Date(t.setDate(a)).toDateString()}
+        function getMonthStart(e){return new Date(e.getFullYear(),e.getMonth(),1).toDateString()}
+        function checkAndResetStats(){const e=new Date,t=e.toDateString();studyStats.lastStudyDate!==t&&(saveHistoryEntry(),studyStats.daily=0,studyStats.lastStudyDate=t);const a=getWeekStart(e);studyStats.weekStart!==a&&(studyStats.weekly=0,studyStats.weekStart=a);const s=getMonthStart(e);studyStats.monthStart!==s&&(studyStats.monthly=0,studyStats.monthStart=s)}
+        function checkAndResetTargets(){const e=(new Date).toDateString();dailyTargets=dailyTargets.filter(t=>t.date===e)}
+        function saveHistoryEntry(){if(studyStats.daily>0||dailyTargets.length>0){const e=dailyTargets.filter(e=>e.completed).length,t=dailyTargets.length;studyHistory.unshift({date:studyStats.lastStudyDate,studyTime:studyStats.daily,targetsCompleted:e,totalTargets:t,targetProgress:t>0?Math.round(e/t*100):0}),studyHistory.length>30&&(studyHistory=studyHistory.slice(0,30))}}
+        function updateStatsDisplay(){document.getElementById("dailyTime").textContent=formatTime(studyStats.daily),document.getElementById("weeklyTime").textContent=formatTime(studyStats.weekly),document.getElementById("monthlyTime").textContent=formatTime(studyStats.monthly),updateTargetProgress()}
+        function updateTargetProgress(){const e=dailyTargets.filter(e=>e.completed).length,t=dailyTargets.length,a=t>0?Math.round(e/t*100):0;document.getElementById("targetProgress").textContent=a+"%"}
+        function formatTime(e){const t=Math.floor(e/3600),a=Math.floor(e%3600/60);return`${t}h ${a}m`}
+        function updateDisplay(){const e=Math.floor(timeLeft/60),t=timeLeft%60;document.getElementById("timerDisplay").textContent=`${e.toString().padStart(2,"0")}:${t.toString().padStart(2,"0")}`}
+        function setTimer(e){isRunning||(timeLeft=60*e,updateDisplay())}
+        function setCustomTimer(){const e=parseInt(document.getElementById("customMinutes").value);e>0&&!isRunning&&(timeLeft=60*e,updateDisplay(),document.getElementById("customMinutes").value="")}
+        function startTimer(){isRunning||(isRunning=!0,timerInterval=setInterval(()=>{timeLeft>0?(timeLeft--,updateDisplay(),studyStats.daily++,studyStats.weekly++,studyStats.monthly++,updateStatsDisplay()):(pauseTimer(),playAlarm(),setTimeout(()=>alert("Time's up! Take a break! 🎉"),100))},1e3))}
+        function pauseTimer(){isRunning=!1,clearInterval(timerInterval),saveData()}
+        function resetTimer(){pauseTimer(),timeLeft=1500,updateDisplay()}
+        function switchTab(e){document.querySelectorAll(".tab").forEach(e=>e.classList.remove("active")),document.querySelectorAll(".tab-content").forEach(e=>e.classList.remove("active")),"subjects"===e?(document.querySelectorAll(".tab")[0].classList.add("active"),document.getElementById("subjects-tab").classList.add("active")):"targets"===e&&(document.querySelectorAll(".tab")[1].classList.add("active"),document.getElementById("targets-tab").classList.add("active"))}
+        function addSubject(){const e=document.getElementById("subjectInput"),t=e.value.trim();t&&(subjects.push({id:Date.now(),name:t,chapters:[],collapsed:!1}),e.value="",renderSubjects(),saveData())}
+        function deleteSubject(e){confirm("Delete this subject and all its chapters?")&&(subjects=subjects.filter(t=>t.id!==e),renderSubjects(),saveData())}
+        function toggleSubject(e){const t=subjects.find(t=>t.id===e);t&&(t.collapsed=!t.collapsed,renderSubjects(),saveData())}
+        function addChapter(e){const t=document.getElementById(`chapterInput-${e}`),a=t.value.trim();if(a){const s=subjects.find(t=>t.id===e);s&&(s.chapters.push({id:Date.now(),name:a,checkpoints:checkpointTypes.map(e=>({name:e,completed:!1}))}),t.value="",renderSubjects(),saveData())}}
+        function deleteChapter(e,t){const a=subjects.find(t=>t.id===e);a&&(a.chapters=a.chapters.filter(e=>e.id!==t),renderSubjects(),saveData())}
+        function toggleCheckpoint(e,t,a){const s=subjects.find(t=>t.id===e);if(s){const e=s.chapters.find(e=>e.id===t);e&&(e.checkpoints[a].completed=!e.checkpoints[a].completed,renderSubjects(),saveData())}}
+        function calculateProgress(e){const t=e.checkpoints.filter(e=>e.completed).length;return t/e.checkpoints.length*100}
+        function calculateSubjectProgress(e){if(0===e.chapters.length)return 0;let t=0,a=0;return e.chapters.forEach(e=>{t+=e.checkpoints.length,a+=e.checkpoints.filter(e=>e.completed).length}),t>0?a/t*100:0}
+        function renderSubjects(){const e=document.getElementById("subjectsList");if(0===subjects.length)return void(e.innerHTML='<p style="text-align: center; color: #9ca3af;">No subjects added yet. Add your first subject!</p>');e.innerHTML=subjects.map(e=>{const t=calculateSubjectProgress(e);return`<div class="subject-item ${e.collapsed?"collapsed":""}"><div class="subject-header" onclick="toggleSubject(${e.id})"><span class="subject-title"><span class="toggle-icon">▼</span> ${e.name}</span><div class="subject-controls"><button class="btn-danger" onclick="event.stopPropagation(); deleteSubject(${e.id})">Delete</button></div></div><div class="progress-bar" style="margin-bottom: 15px;"><div class="progress-fill" style="width: ${t}%"></div></div><p class="progress-text" style="margin-bottom: 10px;">${Math.round(t)}% Complete</p><div class="chapter-input-container"><div class="input-group"><input type="text" id="chapterInput-${e.id}" placeholder="Enter chapter name..."><button class="btn-success" onclick="addChapter(${e.id})">Add Chapter</button></div></div><div class="chapters-container">${0===e.chapters.length?'<p style="text-align: center; color: #9ca3af; padding: 10px;">No chapters yet</p>':""}${e.chapters.map(t=>{const a=calculateProgress(t);return`<div class="chapter-item"><div class="chapter-header"><span class="chapter-title">${t.name}</span><button class="btn-danger" onclick="event.stopPropagation(); deleteChapter(${e.id}, ${t.id})">Delete</button></div><div class="checkpoints">${t.checkpoints.map((a,s)=>`<div class="checkpoint ${a.completed?"completed":""}"><input type="checkbox" id="cp-${e.id}-${t.id}-${s}" ${a.completed?"checked":""} onchange="toggleCheckpoint(${e.id}, ${t.id}, ${s})"><label for="cp-${e.id}-${t.id}-${s}">${a.name}</label></div>`).join("")}</div><div class="progress-bar"><div class="progress-fill" style="width: ${a}%"></div></div><p class="progress-text">${Math.round(a)}% Complete</p></div>`}).join("")}</div></div>`}).join("")}
+        function addTarget(){const e=document.getElementById("targetInput"),t=document.getElementById("targetTimeInput"),a=e.value.trim(),s=parseInt(t.value);a&&s>0&&(dailyTargets.push({id:Date.now(),task:a,timeRequired:s,completed:!1,date:(new Date).toDateString()}),e.value="",t.value="",renderTargets(),saveData())}
+        function toggleTarget(e){const t=dailyTargets.find(t=>t.id===e);t&&(t.completed=!t.completed,renderTargets(),updateTargetProgress(),saveData())}
+        function deleteTarget(e){dailyTargets=dailyTargets.filter(t=>t.id!==e),renderTargets(),saveData()}
+        function calculateTotalTargetTime(){return dailyTargets.reduce((e,t)=>e+t.timeRequired,0)}
+        function renderTargets(){const e=document.getElementById("targetsList"),t=calculateTotalTargetTime();if(document.getElementById("totalTargetTime").textContent=formatTime(60*t),0===dailyTargets.length)return void(e.innerHTML='<p style="text-align: center; color: #9ca3af; padding: 20px;">No targets for today. Add your first target!</p>');e.innerHTML=dailyTargets.map(e=>`<div class="target-item ${e.completed?"completed":""}"><input type="checkbox" class="target-checkbox" ${e.completed?"checked":""} onchange="toggleTarget(${e.id})"><div class="target-content"><div class="target-title">${e.task}</div><div class="target-time">⏱️ ${e.timeRequired} minutes</div></div><button class="btn-danger" onclick="event.stopPropagation(); deleteTarget(${e.id})">Delete</button></div>`).join("")}
+        function openHistoryModal(){const e=document.getElementById("historyModal"),t=document.getElementById("historyContent");0===studyHistory.length?t.innerHTML='<p style="text-align: center; color: #9ca3af; padding: 20px;">No study history yet. Start studying to build your history!</p>':t.innerHTML=studyHistory.map(e=>`<div class="history-item"><div class="history-date">📅 ${e.date}</div><div class="history-stats"><div class="history-stat"><strong>Study Time:</strong><br>${formatTime(e.studyTime)}</div><div class="history-stat"><strong>Targets:</strong><br>${e.targetsCompleted}/${e.totalTargets} (${e.targetProgress}%)</div></div></div>`).join(""),e.classList.add("active")}
+        function closeModal(){document.getElementById("historyModal").classList.remove("active")}
+        window.addEventListener("beforeunload",()=>{isRunning&&pauseTimer()}),document.getElementById("subjectInput").addEventListener("keypress",e=>{"Enter"===e.key&&addSubject()}),document.getElementById("targetInput").addEventListener("keypress",e=>{"Enter"===e.key&&addTarget()}),document.getElementById("customMinutes").addEventListener("keypress",e=>{"Enter"===e.key&&setCustomTimer()}),loadData();
+    </script>
+</body>
+</html>
